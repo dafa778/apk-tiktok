@@ -1,0 +1,712 @@
+```html
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikSave - Unduh Video, Audio & Foto TikTok Tanpa Watermark</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        tiktok: {
+                            cyan: '#00f2fe',
+                            pink: '#fe2c55',
+                            dark: '#0f0f13',
+                            card: '#18181f',
+                            border: '#2a2a35'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'slide-up': 'slideUp 0.4s ease-out forwards',
+                    },
+                    keyframes: {
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(16px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f0f13;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+        /* Efek Glow Khas TikTok */
+        .tiktok-glow {
+            box-shadow: -3px -3px 15px rgba(0, 242, 254, 0.25), 3px 3px 15px rgba(254, 44, 85, 0.25);
+        }
+        .tiktok-btn-gradient {
+            background: linear-gradient(135deg, #00f2fe 0%, #fe2c55 100%);
+        }
+        .tiktok-btn-gradient:hover {
+            background: linear-gradient(135deg, #00d8e4 0%, #e02046 100%);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f0f13;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a2a35;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f4e;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-tiktok-pink selection:text-white">
+
+    <!-- Background Decorative Orbs -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none -z-10">
+        <div class="absolute -top-24 -left-24 w-96 h-96 bg-tiktok-cyan/10 rounded-full blur-3xl"></div>
+        <div class="absolute top-1/3 -right-24 w-96 h-96 bg-tiktok-pink/10 rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- Navbar -->
+    <header class="border-b border-tiktok-border/60 bg-tiktok-dark/80 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl tiktok-btn-gradient flex items-center justify-center shadow-lg">
+                    <i data-lucide="download" class="w-5 h-5 text-white stroke-[2.5]"></i>
+                </div>
+                <span class="font-extrabold text-xl tracking-tight">
+                    Tik<span class="text-transparent bg-clip-text bg-gradient-to-r from-tiktok-cyan to-tiktok-pink">Save</span>
+                </span>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <button onclick="toggleDevModal()" class="text-xs sm:text-sm font-medium text-gray-300 hover:text-white bg-tiktok-card hover:bg-tiktok-border/70 border border-tiktok-border px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                    <i data-lucide="code-2" class="w-4 h-4 text-tiktok-cyan"></i>
+                    <span>Integrasi API</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        
+        <!-- Hero Section -->
+        <div class="text-center max-w-2xl mx-auto mb-8">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-tiktok-card border border-tiktok-border text-xs font-medium text-gray-300 mb-4">
+                <span class="w-2 h-2 rounded-full bg-tiktok-cyan animate-ping"></span>
+                <span>Mendukung Video HD, MP3 & Mode Slide Foto</span>
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight mb-4 leading-tight">
+                Unduh Video TikTok <br>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-tiktok-cyan via-white to-tiktok-pink">Tanpa Watermark</span>
+            </h1>
+            <p class="text-gray-400 text-sm sm:text-base">
+                Tempel tautan video, lagu, atau slide foto TikTok Anda di bawah ini untuk mengunduh dalam kualitas terbaik secara gratis dan cepat.
+            </p>
+        </div>
+
+        <!-- Input Box Section -->
+        <div class="bg-tiktok-card border border-tiktok-border p-3 sm:p-4 rounded-2xl tiktok-glow transition-all duration-300 mb-6">
+            <form id="downloadForm" class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-grow flex items-center">
+                    <div class="pl-3.5 pr-2 text-gray-400">
+                        <i data-lucide="link" class="w-5 h-5"></i>
+                    </div>
+                    <input 
+                        type="text" 
+                        id="tiktokUrl" 
+                        placeholder="Tempel tautan TikTok di sini (contoh: https://vt.tiktok.com/...)" 
+                        class="w-full bg-transparent text-white placeholder-gray-500 text-sm sm:text-base py-3 pr-24 focus:outline-none"
+                        autocomplete="off"
+                    >
+                    
+                    <!-- Tombol Tempel & Hapus di dalam input -->
+                    <div class="absolute right-2 flex items-center gap-1.5">
+                        <button 
+                            type="button" 
+                            id="pasteBtn"
+                            onclick="pasteFromClipboard()"
+                            class="px-2.5 py-1.5 rounded-lg bg-tiktok-border/80 hover:bg-tiktok-border text-xs font-semibold text-gray-200 flex items-center gap-1 transition active:scale-95"
+                            title="Tempel dari Clipboard"
+                        >
+                            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-tiktok-cyan"></i>
+                            <span>Tempel</span>
+                        </button>
+                        <button 
+                            type="button" 
+                            id="clearBtn"
+                            onclick="clearInput()"
+                            class="hidden p-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 transition active:scale-95"
+                            title="Hapus Tautan"
+                        >
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button 
+                    type="submit" 
+                    id="submitBtn"
+                    class="tiktok-btn-gradient text-white font-bold px-6 py-3.5 rounded-xl shadow-lg flex items-center justify-center gap-2 transition transform active:scale-95 shrink-0"
+                >
+                    <i data-lucide="download-cloud" class="w-5 h-5"></i>
+                    <span>Download</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Quick Demo Sample Links -->
+        <div class="flex flex-wrap items-center justify-center gap-2 text-xs text-gray-400 mb-10">
+            <span>Coba contoh tautan simulasi:</span>
+            <button type="button" onclick="fillDemoUrl('video')" class="px-2.5 py-1 rounded-md bg-tiktok-card border border-tiktok-border hover:border-tiktok-cyan/60 text-gray-300 transition">
+                🎬 Contoh Video HD
+            </button>
+            <button type="button" onclick="fillDemoUrl('photo')" class="px-2.5 py-1 rounded-md bg-tiktok-card border border-tiktok-border hover:border-tiktok-pink/60 text-gray-300 transition">
+                🖼️ Contoh Slide Foto
+            </button>
+        </div>
+
+        <!-- Loading Spinner State -->
+        <div id="loadingState" class="hidden py-12 text-center animate-fade-in">
+            <div class="relative w-16 h-16 mx-auto mb-4">
+                <div class="absolute inset-0 rounded-full border-4 border-tiktok-border"></div>
+                <div class="absolute inset-0 rounded-full border-4 border-t-tiktok-cyan border-r-tiktok-pink border-b-transparent border-l-transparent animate-spin"></div>
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <i data-lucide="sparkles" class="w-6 h-6 text-white animate-pulse"></i>
+                </div>
+            </div>
+            <h3 class="text-lg font-semibold text-white">Memproses Tautan TikTok...</h3>
+            <p class="text-sm text-gray-400 mt-1">Mengambil metadata media dan menghapus watermark</p>
+        </div>
+
+        <!-- Result Card Section -->
+        <div id="resultSection" class="hidden animate-slide-up">
+            <div class="bg-tiktok-card border border-tiktok-border rounded-2xl overflow-hidden shadow-2xl">
+                
+                <!-- Simulation Mode Banner -->
+                <div class="bg-gradient-to-r from-tiktok-cyan/15 via-tiktok-card to-tiktok-pink/15 border-b border-tiktok-border px-4 py-2.5 flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2 text-gray-300">
+                        <i data-lucide="info" class="w-4 h-4 text-tiktok-cyan shrink-0"></i>
+                        <span><strong>Mode Simulasi Frontend:</strong> Menampilkan pratinjau hasil. Hubungkan ke API backend untuk unduhan file asli.</span>
+                    </div>
+                    <span id="mediaTypeBadge" class="px-2 py-0.5 rounded bg-tiktok-pink/20 text-tiktok-pink font-semibold uppercase tracking-wider text-[10px]">
+                        VIDEO
+                    </span>
+                </div>
+
+                <div class="p-5 sm:p-6 flex flex-col md:flex-row gap-6">
+                    <!-- Thumbnail Preview -->
+                    <div class="w-full md:w-64 shrink-0">
+                        <div class="relative aspect-[9/16] max-h-80 md:max-h-none mx-auto rounded-xl overflow-hidden bg-black border border-tiktok-border group">
+                            <img 
+                                id="resultThumbnail" 
+                                src="https://placehold.co/400x710/18181f/00f2fe?text=Preview+TikTok" 
+                                alt="Thumbnail TikTok" 
+                                class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                            >
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
+                            
+                            <!-- Durasi / Info Overlay -->
+                            <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-white">
+                                <span id="resultDuration" class="px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm font-medium flex items-center gap-1">
+                                    <i data-lucide="play" class="w-3 h-3 fill-white"></i> 00:45
+                                </span>
+                                <span id="resultQuality" class="px-2 py-1 rounded-md bg-tiktok-cyan/20 border border-tiktok-cyan/40 text-tiktok-cyan font-bold">
+                                    1080p HD
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Info & Download Options -->
+                    <div class="flex-grow flex flex-col justify-between">
+                        <div>
+                            <!-- Creator Info -->
+                            <div class="flex items-center gap-3 mb-4">
+                                <img 
+                                    id="creatorAvatar" 
+                                    src="https://placehold.co/100x100/2a2a35/ffffff?text=TK" 
+                                    alt="Avatar Kreator" 
+                                    class="w-11 h-11 rounded-full border-2 border-tiktok-cyan object-cover"
+                                >
+                                <div>
+                                    <h4 id="creatorName" class="font-bold text-white text-base flex items-center gap-1">
+                                        Kreator Kreatif
+                                        <i data-lucide="badge-check" class="w-4 h-4 text-tiktok-cyan fill-tiktok-cyan/20"></i>
+                                    </h4>
+                                    <p id="creatorUsername" class="text-xs text-gray-400">@kreator.indonesia</p>
+                                </div>
+                            </div>
+
+                            <!-- Caption / Title -->
+                            <div class="bg-tiktok-dark/70 border border-tiktok-border/80 rounded-xl p-3.5 mb-5">
+                                <p id="resultCaption" class="text-sm text-gray-200 leading-relaxed line-clamp-3">
+                                    Tutorial sinematik transisi transparan di malam hari! Jangan lupa simpan dan bagikan ke teman kalian 🔥✨ #fyp #cinematic #tutorial
+                                </p>
+                                <div class="mt-2.5 pt-2.5 border-t border-tiktok-border/60 flex items-center gap-2 text-xs text-gray-400">
+                                    <i data-lucide="music" class="w-3.5 h-3.5 text-tiktok-pink shrink-0"></i>
+                                    <span id="musicTitle" class="truncate">Suara Asli - Kreator Kreatif (Remix Bass)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Download Buttons -->
+                        <div class="space-y-2.5">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Pilih Format Unduhan:</p>
+                            
+                            <!-- Opsi Video (Tampil jika tipe = video) -->
+                            <div id="videoDownloadGroup" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <button 
+                                    type="button"
+                                    onclick="triggerSimulatedDownload('Video Tanpa Watermark (HD MP4)', 'tiktok_no_watermark_hd.mp4')"
+                                    class="tiktok-btn-gradient text-white font-semibold py-3 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 text-sm transition active:scale-95"
+                                >
+                                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                    <span>Tanpa Watermark (HD)</span>
+                                </button>
+
+                                <button 
+                                    type="button"
+                                    onclick="triggerSimulatedDownload('Video Dengan Watermark (MP4)', 'tiktok_watermark.mp4')"
+                                    class="bg-tiktok-dark hover:bg-tiktok-border/80 border border-tiktok-border text-gray-200 font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-sm transition active:scale-95"
+                                >
+                                    <i data-lucide="video" class="w-4 h-4 text-gray-400"></i>
+                                    <span>Dengan Watermark</span>
+                                </button>
+                            </div>
+
+                            <!-- Opsi Foto / Slide (Tampil jika tipe = photo) -->
+                            <div id="photoDownloadGroup" class="hidden space-y-3">
+                                <div class="grid grid-cols-3 gap-2.5" id="photoGridPreview">
+                                    <!-- Slide items diisi via JS -->
+                                </div>
+                                <button 
+                                    type="button"
+                                    onclick="triggerSimulatedDownload('Semua Foto Slide (ZIP / HD JPG)', 'tiktok_slides_bundle.zip')"
+                                    class="w-full tiktok-btn-gradient text-white font-semibold py-3 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 text-sm transition active:scale-95"
+                                >
+                                    <i data-lucide="images" class="w-4 h-4"></i>
+                                    <span>Unduh Semua Slide Foto (HD)</span>
+                                </button>
+                            </div>
+
+                            <!-- Opsi Audio / Lagu MP3 (Selalu tersedia) -->
+                            <button 
+                                type="button"
+                                onclick="triggerSimulatedDownload('Audio / Lagu TikTok (320kbps MP3)', 'tiktok_audio_mp3.mp3')"
+                                class="w-full bg-tiktok-card hover:bg-tiktok-border/60 border border-tiktok-cyan/40 text-tiktok-cyan font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-sm transition active:scale-95"
+                            >
+                                <i data-lucide="headphones" class="w-4 h-4"></i>
+                                <span>Download Audio / Lagu TikTok (MP3)</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Highlight Section -->
+        <section class="mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-tiktok-card/60 border border-tiktok-border/80 p-5 rounded-2xl">
+                <div class="w-10 h-10 rounded-xl bg-tiktok-cyan/15 text-tiktok-cyan flex items-center justify-center mb-3">
+                    <i data-lucide="zap" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-bold text-white text-base mb-1">Tanpa Tanda Air</h3>
+                <p class="text-xs text-gray-400 leading-relaxed">
+                    Simpan video bersih tanpa logo TikTok maupun ID pengguna yang mengganggu tampilan layar.
+                </p>
+            </div>
+            <div class="bg-tiktok-card/60 border border-tiktok-border/80 p-5 rounded-2xl">
+                <div class="w-10 h-10 rounded-xl bg-tiktok-pink/15 text-tiktok-pink flex items-center justify-center mb-3">
+                    <i data-lucide="music-2" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-bold text-white text-base mb-1">Ekstrak Audio MP3</h3>
+                <p class="text-xs text-gray-400 leading-relaxed">
+                    Konversi dan unduh musik latar atau sound viral TikTok ke format MP3 berkualitas tinggi.
+                </p>
+            </div>
+            <div class="bg-tiktok-card/60 border border-tiktok-border/80 p-5 rounded-2xl">
+                <div class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center mb-3">
+                    <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-bold text-white text-base mb-1">Slide Foto Mode</h3>
+                <p class="text-xs text-gray-400 leading-relaxed">
+                    Mendukung penuh pengunduhan gambar dari postingan slideshow TikTok dalam resolusi asli.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-tiktok-border/60 py-6 text-center text-xs text-gray-500">
+        <div class="max-w-4xl mx-auto px-4">
+            <p>&copy; 2026 TikSave Downloader. Dibuat untuk tujuan edukasi & pengembangan antarmuka web.</p>
+            <p class="mt-1">TikSave tidak berafiliasi dengan TikTok atau ByteDance Ltd.</p>
+        </div>
+    </footer>
+
+    <!-- Developer API Integration Guide Modal -->
+    <div id="devModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-tiktok-card border border-tiktok-border rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+            <div class="p-4 sm:p-5 border-b border-tiktok-border flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="terminal" class="w-5 h-5 text-tiktok-cyan"></i>
+                    <h3 class="font-bold text-white text-base sm:text-lg">Panduan Integrasi API Backend</h3>
+                </div>
+                <button onclick="toggleDevModal()" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-tiktok-border">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="p-4 sm:p-6 overflow-y-auto space-y-4 text-sm text-gray-300">
+                <p class="leading-relaxed">
+                    Browser memblokir pengambilan data langsung dari domain TikTok karena kebijakan keamanan <strong>CORS (Cross-Origin Resource Sharing)</strong>. Untuk mengaktifkan pengunduhan file sungguhan, hubungkan fungsi <code class="text-tiktok-cyan bg-tiktok-dark px-1.5 py-0.5 rounded">fetchTikTokData()</code> di kode JavaScript ke endpoint API backend Anda sendiri (Node.js/Python/PHP) atau layanan API pihak ketiga.
+                </p>
+
+                <div class="relative">
+                    <div class="flex items-center justify-between bg-tiktok-dark px-3.5 py-2 rounded-t-xl border border-b-0 border-tiktok-border text-xs text-gray-400">
+                        <span>Contoh Kode Fetch API (JavaScript)</span>
+                        <button onclick="copyApiSnippet()" class="text-tiktok-cyan hover:underline flex items-center gap-1">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Kode
+                        </button>
+                    </div>
+                    <pre id="apiCodeBlock" class="bg-[#09090c] p-4 rounded-b-xl border border-tiktok-border text-xs text-gray-200 overflow-x-auto font-mono leading-relaxed">async function fetchTikTokData(tiktokUrl) {
+  const API_ENDPOINT = 'https://api-anda.com/api/tiktok/download';
+  
+  const response = await fetch(API_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      // 'Authorization': 'Bearer API_KEY_ANDA'
+    },
+    body: JSON.stringify({ url: tiktokUrl })
+  });
+
+  if (!response.ok) throw new Error('Gagal mengambil data video');
+  
+  // Struktur JSON yang diharapkan dari backend Anda:
+  // { type: 'video' | 'photo', title, author, avatar, cover, noWatermarkUrl, watermarkUrl, musicUrl, images: [] }
+  return await response.json();
+}</pre>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-tiktok-border bg-tiktok-dark/50 flex justify-end">
+                <button onclick="toggleDevModal()" class="px-4 py-2 rounded-xl bg-tiktok-border hover:bg-gray-700 text-white text-sm font-medium transition">
+                    Tutup Panduan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-xs sm:max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Application Logic -->
+    <script>
+        // Inisialisasi Ikon Lucide
+        lucide.createIcons();
+
+        // Referensi Elemen DOM
+        const urlInput = document.getElementById('tiktokUrl');
+        const clearBtn = document.getElementById('clearBtn');
+        const pasteBtn = document.getElementById('pasteBtn');
+        const downloadForm = document.getElementById('downloadForm');
+        const loadingState = document.getElementById('loadingState');
+        const resultSection = document.getElementById('resultSection');
+
+        // Pantau perubahan input untuk menampilkan/menyembunyikan tombol Hapus
+        urlInput.addEventListener('input', toggleInputButtons);
+
+        function toggleInputButtons() {
+            if (urlInput.value.trim().length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+        }
+
+        // 1. Fungsi Tempel (Paste dari Clipboard)
+        async function pasteFromClipboard() {
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    const text = await navigator.clipboard.readText();
+                    if (text) {
+                        urlInput.value = text.trim();
+                        toggleInputButtons();
+                        showToast('Tautan berhasil ditempel dari clipboard!', 'success');
+                        urlInput.focus();
+                    } else {
+                        showToast('Clipboard Anda kosong.', 'warning');
+                    }
+                } else {
+                    throw new Error('Clipboard API tidak didukung');
+                }
+            } catch (err) {
+                // Fallback jika izin clipboard ditolak browser/iframe
+                urlInput.focus();
+                showToast('Silakan tekan Ctrl+V / Tempel manual pada kolom input.', 'info');
+            }
+        }
+
+        // 2. Fungsi Hapus (Clear Input)
+        function clearInput() {
+            urlInput.value = '';
+            toggleInputButtons();
+            resultSection.classList.add('hidden');
+            urlInput.focus();
+            showToast('Kolom tautan dibersihkan.', 'info');
+        }
+
+        // Fungsi Bantu untuk Mengisi Contoh Tautan Demo
+        function fillDemoUrl(type) {
+            if (type === 'photo') {
+                urlInput.value = 'https://www.tiktok.com/@travel.nusantara/photo/7382910492819201';
+            } else {
+                urlInput.value = 'https://vt.tiktok.com/ZSY9xDemoHD/';
+            }
+            toggleInputButtons();
+            processTikTokUrl(urlInput.value);
+        }
+
+        // Validasi Sederhana URL TikTok
+        function isValidTikTokUrl(url) {
+            const pattern = /^(https?:\/\/)?(www\.|vm\.|vt\.|m\.)?tiktok\.com\/.+/i;
+            return pattern.test(url.trim());
+        }
+
+        // Submit Form Handler
+        downloadForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const rawUrl = urlInput.value.trim();
+
+            if (!rawUrl) {
+                showToast('Masukkan tautan TikTok terlebih dahulu!', 'error');
+                urlInput.focus();
+                return;
+            }
+
+            if (!isValidTikTokUrl(rawUrl)) {
+                showToast('Format tautan tidak valid. Pastikan tautan berasal dari TikTok.', 'error');
+                return;
+            }
+
+            processTikTokUrl(rawUrl);
+        });
+
+        /**
+         * Memproses URL TikTok (Menggunakan Simulasi Data Frontend)
+         * Ganti bagian simulasi di bawah dengan pemanggilan fetchTikTokData(url) saat terhubung ke backend.
+         */
+        async function processTikTokUrl(url) {
+            // Reset tampilan
+            resultSection.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+
+            try {
+                // Simulasi jeda jaringan (1.2 detik)
+                await new Promise(resolve => setTimeout(resolve, 1200));
+
+                // Deteksi apakah URL mengandung kata '/photo/' untuk mensimulasikan Slide Foto
+                const isPhotoMode = url.toLowerCase().includes('/photo/') || url.toLowerCase().includes('slide');
+
+                // Data Simulasi
+                const mockData = isPhotoMode ? {
+                    type: 'photo',
+                    author: 'Nusantara Visual',
+                    username: '@travel.nusantara',
+                    avatar: 'https://placehold.co/100x100/fe2c55/ffffff?text=NV',
+                    cover: 'https://placehold.co/400x710/18181f/fe2c55?text=Slide+Foto+1%2F3',
+                    duration: '3 Foto',
+                    quality: 'HD Slide',
+                    caption: 'Keindahan pagi hari di pegunungan Indonesia 🌄✨ Geser untuk melihat semua koleksi foto resolusi tinggi! #fotografi #indonesia #slideshow',
+                    music: 'Suara Asli - Nusantara Visual (Acoustic)',
+                    slides: [
+                        'https://placehold.co/300x400/1e1e28/00f2fe?text=Foto+1',
+                        'https://placehold.co/300x400/1e1e28/fe2c55?text=Foto+2',
+                        'https://placehold.co/300x400/1e1e28/ffffff?text=Foto+3'
+                    ]
+                } : {
+                    type: 'video',
+                    author: 'Kreator Kreatif ID',
+                    username: '@kreator.indonesia',
+                    avatar: 'https://placehold.co/100x100/00f2fe/0f0f13?text=KK',
+                    cover: 'https://placehold.co/400x710/18181f/00f2fe?text=Video+HD+Preview',
+                    duration: '00:45',
+                    quality: '1080p HD',
+                    caption: 'Tutorial transisi sinematik mulus hanya menggunakan smartphone! Simpan video ini buat referensi konten kamu berikutnya 🎬🔥 #tutorial #editing #fyp',
+                    music: 'Midnight City Synth - Kreator Kreatif ID'
+                };
+
+                renderResultCard(mockData);
+                showToast('Media TikTok berhasil ditemukan!', 'success');
+
+            } catch (error) {
+                console.error(error);
+                showToast('Terjadi kesalahan saat memproses tautan.', 'error');
+            } finally {
+                loadingState.classList.add('hidden');
+            }
+        }
+
+        // Render Data ke Kartu Hasil (Result Card)
+        function renderResultCard(data) {
+            document.getElementById('creatorName').innerHTML = `
+                ${data.author}
+                <i data-lucide="badge-check" class="w-4 h-4 text-tiktok-cyan fill-tiktok-cyan/20"></i>
+            `;
+            document.getElementById('creatorUsername').textContent = data.username;
+            document.getElementById('creatorAvatar').src = data.avatar;
+            document.getElementById('resultThumbnail').src = data.cover;
+            document.getElementById('resultCaption').textContent = data.caption;
+            document.getElementById('musicTitle').textContent = data.music;
+            document.getElementById('resultQuality').textContent = data.quality;
+
+            const badge = document.getElementById('mediaTypeBadge');
+            const videoGroup = document.getElementById('videoDownloadGroup');
+            const photoGroup = document.getElementById('photoDownloadGroup');
+            const durationEl = document.getElementById('resultDuration');
+
+            if (data.type === 'photo') {
+                badge.textContent = 'SLIDE FOTO';
+                badge.className = 'px-2 py-0.5 rounded bg-tiktok-cyan/20 text-tiktok-cyan font-semibold uppercase tracking-wider text-[10px]';
+                durationEl.innerHTML = `<i data-lucide="images" class="w-3 h-3"></i> ${data.duration}`;
+                
+                videoGroup.classList.add('hidden');
+                photoGroup.classList.remove('hidden');
+
+                // Render grid mini foto slide
+                const grid = document.getElementById('photoGridPreview');
+                grid.innerHTML = data.slides.map((imgUrl, idx) => `
+                    <div class="relative group rounded-xl overflow-hidden border border-tiktok-border aspect-[3/4] bg-black">
+                        <img src="${imgUrl}" alt="Slide ${idx + 1}" class="w-full h-full object-cover">
+                        <button 
+                            type="button"
+                            onclick="triggerSimulatedDownload('Foto Slide #${idx + 1}', 'tiktok_foto_${idx + 1}.jpg')"
+                            class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white text-xs font-semibold transition"
+                        >
+                            <i data-lucide="download" class="w-4 h-4 mb-1 text-tiktok-cyan"></i>
+                            <span>Unduh #${idx + 1}</span>
+                        </button>
+                    </div>
+                `).join('');
+            } else {
+                badge.textContent = 'VIDEO HD';
+                badge.className = 'px-2 py-0.5 rounded bg-tiktok-pink/20 text-tiktok-pink font-semibold uppercase tracking-wider text-[10px]';
+                durationEl.innerHTML = `<i data-lucide="play" class="w-3 h-3 fill-white"></i> ${data.duration}`;
+
+                photoGroup.classList.add('hidden');
+                videoGroup.classList.remove('hidden');
+            }
+
+            resultSection.classList.remove('hidden');
+            lucide.createIcons();
+            
+            // Scroll halus menuju kartu hasil pada layar mobile
+            resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // Simulasi Unduhan File (Menghasilkan file teks/placeholder atau memicu toast)
+        function triggerSimulatedDownload(label, filename) {
+            showToast(`Memulai unduhan: ${label}...`, 'success');
+            
+            // Membuat file demonstrasi ringan agar browser benar-benar memicu aksi unduhan
+            const demoContent = `Simulasi Unduhan TikSave\nJenis Media: ${label}\nNama File: ${filename}\nSumber URL: ${urlInput.value}\n\nCatatan: Hubungkan aplikasi ini ke endpoint API backend Anda untuk mengunduh stream MP4/MP3/JPG asli.`;
+            const blob = new Blob([demoContent], { type: 'text/plain;charset=utf-8' });
+            const downloadUrl = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = downloadUrl;
+            a.download = filename + '.txt'; // Ekstensi .txt untuk menandakan file simulasi aman
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(downloadUrl);
+        }
+
+        // Modal Panduan Integrasi API
+        function toggleDevModal() {
+            const modal = document.getElementById('devModal');
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        // Salin Snippet Kode API
+        function copyApiSnippet() {
+            const codeText = document.getElementById('apiCodeBlock').innerText;
+            const textarea = document.createElement('textarea');
+            textarea.value = codeText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Kode contoh API berhasil disalin!', 'success');
+        }
+
+        // Sistem Notifikasi Toast Modern
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'border-tiktok-cyan/60 bg-tiktok-card text-white',
+                error: 'border-red-500/60 bg-tiktok-card text-red-200',
+                warning: 'border-amber-500/60 bg-tiktok-card text-amber-200',
+                info: 'border-tiktok-border bg-tiktok-card text-gray-200'
+            };
+
+            const icons = {
+                success: '<i data-lucide="check-circle-2" class="w-5 h-5 text-tiktok-cyan shrink-0"></i>',
+                error: '<i data-lucide="alert-circle" class="w-5 h-5 text-red-400 shrink-0"></i>',
+                warning: '<i data-lucide="alert-triangle" class="w-5 h-5 text-amber-400 shrink-0"></i>',
+                info: '<i data-lucide="info" class="w-5 h-5 text-tiktok-pink shrink-0"></i>'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                ${icons[type] || icons.info}
+                <span class="text-xs sm:text-sm font-medium leading-snug">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            // Animasi masuk
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            // Hapus otomatis setelah 3.5 detik
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
+```
